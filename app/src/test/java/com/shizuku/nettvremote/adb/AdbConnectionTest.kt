@@ -53,7 +53,8 @@ class AdbConnectionTest {
         runCatching { server.accept().use { Peer(it).talk() } }
     }
 
-    private fun connect() = AdbConnection.connect("127.0.0.1", server.localPort, key, "test")
+    private fun connect(onWaiting: () -> Unit = {}) =
+        AdbConnection.connect("127.0.0.1", server.localPort, key, "test", onWaitingForApproval = onWaiting)
 
     @After
     fun tearDown() = server.close()
@@ -76,6 +77,38 @@ class AdbConnectionTest {
         val port = server.localPort
         server.close()
         assertThrows(ConnectException::class.java) { AdbConnection.connect("127.0.0.1", port, key, "test") }
+    }
+
+    /** An unknown phone: the signature is turned down, then somebody presses OK on the TV. */
+    @Test
+    fun waitsForPermissionOnTheTv() {
+        val asked = CountDownLatch(1)
+        var sentKey = ""
+        box {
+            read()
+            write("AUTH", 1, 0, ByteArray(20))
+            read()
+            write("AUTH", 1, 0, ByteArray(20))
+            sentKey = read().third.decodeToString()
+            asked.await(3, TimeUnit.SECONDS)
+            write("CNXN", 0x01000000, 4096, "device::".toByteArray())
+            Thread.sleep(500)
+        }
+        connect(onWaiting = asked::countDown).close()
+        assertEquals(0, asked.count)
+        assertEquals(key.publicKeyMessage("test").decodeToString(), sentKey)
+    }
+
+    @Test
+    fun aRefusalOnTheTvIsRecognised() {
+        box {
+            read()
+            write("AUTH", 1, 0, ByteArray(20))
+            read()
+            write("AUTH", 1, 0, ByteArray(20))
+            read()
+        }
+        assertThrows(AdbNotAllowedException::class.java) { connect() }
     }
 
     @Test
