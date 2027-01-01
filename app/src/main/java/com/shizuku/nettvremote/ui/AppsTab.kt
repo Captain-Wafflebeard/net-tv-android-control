@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -232,7 +233,7 @@ private fun YouTubeMissing(onInstall: () -> Unit) = Card {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Row {
+    Row(Modifier.offset(x = (-12).dp)) { // Lines up the words, not the buttons' invisible edges.
         TextButton(onClick = { runCatching { links.openUri(SMARTTUBE_PAGE) } }) { Text("Download page") }
         TextButton(onClick = onInstall) { Text("Choose the APK") }
     }

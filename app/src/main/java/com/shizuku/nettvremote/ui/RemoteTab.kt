@@ -56,7 +56,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -99,13 +98,15 @@ fun RemoteTab(model: RemoteViewModel, modifier: Modifier, wide: Boolean, typing:
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 PinnedApps(model)
-                // The four rows around the ring need about 250 dp; the ring gets the rest.
-                DirectionPad(
-                    min(width - 24.dp, height - 250.dp).coerceIn(190.dp, 330.dp),
-                    model,
-                    Modifier.padding(vertical = Gap),
-                )
-                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(Gap)) {
+                // The rows around the ring need about 250 dp; the ring gets the rest. Room left
+                // over goes above it, which keeps it where the thumb is.
+                val ring = min(width - 24.dp, height - 250.dp).coerceIn(190.dp, 330.dp)
+                Column(
+                    Modifier.padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Gap),
+                ) {
+                    DirectionPad(ring, model, Modifier.padding(vertical = ((height - ring - 250.dp) / 3).coerceIn(2.dp, 28.dp)))
                     PlaybackKeys(model) { moreOpen = true }
                     MainKeys(model, onType)
                 }
@@ -181,16 +182,12 @@ fun PinnedApp(model: RemoteViewModel, app: TvApp, modifier: Modifier = Modifier)
                 model.launch(app)
             }
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val text = if (model.opening == app.packageName) "Opening…" else app.label
         AppIcon(model.icons[app.packageName], app.label, 40.dp)
-        Text(
-            if (model.opening == app.packageName) "Opening…" else app.label,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        FitText(text, MaterialTheme.typography.titleMedium)
     }
 }
 

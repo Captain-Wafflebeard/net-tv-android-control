@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -61,11 +59,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,7 +103,6 @@ fun RemoteApp(model: RemoteViewModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MainScreen(model: RemoteViewModel, status: Status, onOpenSettings: () -> Unit) {
     var typing by rememberSaveable { mutableStateOf(false) }
@@ -114,9 +111,10 @@ private fun MainScreen(model: RemoteViewModel, status: Status, onOpenSettings: (
     BackHandler(enabled = !keyboardOpen && model.tab != Tab.Remote) { model.tab = Tab.Remote }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        val wide = maxWidth > maxHeight && maxHeight < 560.dp && !WindowInsets.isImeVisible
+        val wide = maxWidth > maxHeight * 1.2f && maxHeight < 560.dp
         // The phone's own keyboard needs the room more than the navigation does.
-        val showNavigation = !keyboardOpen && !WindowInsets.isImeVisible
+        val phoneKeyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val showNavigation = !keyboardOpen && !phoneKeyboard
 
         @Composable
         fun Content(modifier: Modifier) = Box(modifier, contentAlignment = Alignment.TopCenter) {
@@ -243,12 +241,10 @@ private fun NavigationItem(tab: Tab, selected: Boolean, modifier: Modifier, onCl
                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
+        FitText(
             tab.name,
-            style = MaterialTheme.typography.labelMedium,
+            MaterialTheme.typography.labelMedium,
             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

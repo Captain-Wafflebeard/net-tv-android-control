@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -182,6 +184,21 @@ fun TvButton(
     }
 }
 
+/** One line that gets smaller before it gets cut off: on a narrow key "Keyboard" beats "Keybo…". */
+@Composable
+fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
+    Text(
+        text,
+        modifier,
+        color = color,
+        style = style.copy(fontSize = style.fontSize * scale),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if ((it.hasVisualOverflow || it.isLineEllipsized(0)) && scale > 0.55f) scale *= 0.92f },
+    )
+}
+
 /** A wide key with an icon and its name. */
 @Composable
 fun LabelledKey(
@@ -198,13 +215,7 @@ fun LabelledKey(
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(icon, contentDescription = null)
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            FitText(label, MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -368,16 +379,14 @@ private fun ChoiceItem(text: String, selected: Boolean, enabled: Boolean, modifi
             .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        FitText(
             text,
-            style = MaterialTheme.typography.labelLarge,
+            MaterialTheme.typography.labelLarge,
             color = when {
                 !enabled -> MaterialTheme.colorScheme.outline
                 selected -> MaterialTheme.colorScheme.onPrimaryContainer
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

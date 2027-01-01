@@ -110,12 +110,24 @@ private fun Pad(model: RemoteViewModel, connected: Boolean, modifier: Modifier) 
     var used by rememberSaveable { mutableStateOf(false) }
     val glow by animateFloatAsState(if (finger != null) 1f else 0f, label = "glow")
     val light = MaterialTheme.colorScheme.primary
+    val dots = MaterialTheme.colorScheme.outlineVariant
 
     Box(
         modifier
             .clip(CardShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .drawBehind {
+                // A quiet grid, so that the surface doesn't look switched off.
+                val step = 26.dp.toPx()
+                val columns = (size.width / step).toInt()
+                val rows = (size.height / step).toInt()
+                val left = (size.width - (columns - 1) * step) / 2
+                val top = (size.height - (rows - 1) * step) / 2
+                for (column in 0 until columns) {
+                    for (row in 0 until rows) {
+                        drawCircle(dots, 1.dp.toPx(), Offset(left + column * step, top + row * step))
+                    }
+                }
                 if (glow > 0f) {
                     val place = finger ?: lastFinger
                     val radius = 110.dp.toPx()
@@ -153,27 +165,29 @@ private fun Pad(model: RemoteViewModel, connected: Boolean, modifier: Modifier) 
     ) {
         when {
             swipe -> Hint(
-                "Swipe to move, tap for OK",
+                "Swipe, and tap for OK",
                 "Keep your finger down to go on moving. Hold for a long OK. Tap with two fingers for Back.",
                 used,
             )
             !connected -> Hint("Waiting for the TV box", "The pointer appears once it's connected.", faded = false)
             mouse is Mouse.Ready && mouse.method.hasPointer -> Hint(
-                "Move with one finger, tap to click",
-                "Scroll with two fingers. Tap with two for Back. Hold, then move, to drag.",
+                "Move, and tap to click",
+                "Two fingers scroll. A tap with two fingers is Back. Hold, then move, to drag.",
                 used,
             )
             mouse is Mouse.Ready -> Hint(
-                "This box can't show a pointer",
+                "The pointer is invisible here",
                 "Clicks and scrolling still reach the TV, but you can't see where. Swipe mode is easier.",
                 faded = false,
             )
             mouse == Mouse.Unavailable -> Column(
-                Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(24.dp),
+                Modifier.padding(16.dp).widthIn(max = 320.dp).clip(KeyShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .verticalScroll(rememberScrollState()).padding(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("The pointer doesn't work on this box", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text("No pointer on this box", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Text(
                     "None of the ways to add a mouse worked. Swipe mode uses the arrow keys and works everywhere.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -194,7 +208,8 @@ private fun Hint(title: String, text: String, faded: Boolean) {
     val alpha by animateFloatAsState(if (faded) 0f else 1f, label = "hint")
     if (alpha == 0f) return
     Column(
-        Modifier.widthIn(max = 300.dp).alpha(alpha).padding(24.dp),
+        Modifier.padding(16.dp).widthIn(max = 300.dp).alpha(alpha).clip(KeyShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
