@@ -8,6 +8,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -20,6 +21,9 @@ import kotlin.concurrent.thread
 
 /** The box refused us, or nobody pressed OK on the TV in time. */
 class AdbNotAllowedException(message: String) : IOException(message)
+
+/** The box accepted the connection but never said anything: its adb service is stuck. */
+class AdbNotAnsweringException(cause: Throwable) : IOException("adb on the box doesn't answer", cause)
 
 /**
  * A minimal adb client: the same thing "adb connect IP:5555" does on a PC, over a plain TCP
@@ -36,25 +40,35 @@ class AdbConnection private constructor(private val socket: Socket) : Closeable 
     var isOpen = true
         private set
 
+    /** Called once, from a background thread, when the connection ends for any reason. */
+    @Volatile
+    var onClosed: () -> Unit = {}
+
     private fun handshake(key: AdbKey, keyName: String, onWaitingForApproval: () -> Unit) {
         socket.soTimeout = REPLY_TIMEOUT_MS
         send(CNXN, VERSION, MAX_PAYLOAD, "host::\u0000".toByteArray())
         var signatureSent = false
         var keySent = false
+        var answered = false
         while (true) {
             val message = try {
                 receive()
             } catch (e: SocketTimeoutException) {
                 if (keySent) throw AdbNotAllowedException("Nobody pressed OK on the TV.")
-                throw IOException("The box did not answer.", e)
+                if (answered) throw e
+                throw AdbNotAnsweringException(e)
             } catch (e: EOFException) {
-                if (keySent) throw AdbNotAllowedException("The TV box refused the connection.")
-                throw e
+                if (keySent) throw AdbNotAllowedException("The TV refused the connection.")
+                if (answered) throw e
+                throw AdbNotAnsweringException(e)
+            } catch (e: SocketException) {
+                if (answered) throw e
+                throw AdbNotAnsweringException(e)
             }
+            answered = true
             when (message.command) {
                 CNXN -> {
                     maxPayload = message.arg1.coerceIn(4096, MAX_PAYLOAD)
-                    socket.soTimeout = 0
                     return
                 }
                 AUTH -> if (message.arg0 == AUTH_TOKEN) {
@@ -75,6 +89,7 @@ class AdbConnection private constructor(private val socket: Socket) : Closeable 
     }
 
     private fun startReader() {
+        socket.soTimeout = 0
         thread(name = "adb-reader", isDaemon = true) {
             try {
                 while (true) dispatch(receive())
@@ -191,11 +206,23 @@ class AdbConnection private constructor(private val socket: Socket) : Closeable 
         return Message(command, arg0, arg1, ByteArray(length).also(input::readFully))
     }
 
+    /** Closes what is open on the box first, so that nothing is left running there. */
     override fun close() {
-        isOpen = false
+        synchronized(this) {
+            if (!isOpen) return
+            isOpen = false
+        }
+        // If the network is gone these messages can get stuck, and closing the socket frees them.
+        val goodbye = thread(name = "adb-goodbye", isDaemon = true) {
+            streams.values.toList().forEach { it.close() }
+            // "No more data" lets the box finish by itself instead of finding a broken connection.
+            runCatching { socket.shutdownOutput() }
+        }
+        goodbye.join(GOODBYE_TIMEOUT_MS)
         runCatching { socket.close() }
         streams.values.toList().forEach { it.onClosed() }
         streams.clear()
+        onClosed()
     }
 
     private class Message(val command: Int, val arg0: Int, val arg1: Int, val payload: ByteArray)
@@ -208,7 +235,8 @@ class AdbConnection private constructor(private val socket: Socket) : Closeable 
         private const val HEADER_SIZE = 24
         private const val SYNC_CHUNK = 32 * 1024
         private const val CONNECT_TIMEOUT_MS = 4_000
-        private const val REPLY_TIMEOUT_MS = 10_000
+        private const val REPLY_TIMEOUT_MS = 8_000
+        private const val GOODBYE_TIMEOUT_MS = 700L
         private const val APPROVAL_TIMEOUT_MS = 90_000
 
         private const val AUTH_TOKEN = 1
@@ -289,7 +317,7 @@ class AdbStream internal constructor(
 
     /** Waits until the box has taken the previous message (adb allows one at a time). */
     internal fun awaitReady() = synchronized(lock) {
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TIMEOUT_MS)
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(writeTimeoutMs)
         while (!ready && !closed) {
             val left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
             if (left <= 0) throw SocketTimeoutException("The box stopped answering.")
@@ -345,6 +373,10 @@ class AdbStream internal constructor(
 
     @Volatile
     var readTimeoutMs = TIMEOUT_MS
+
+    /** How long the box may take to accept a message before the connection counts as lost. */
+    @Volatile
+    var writeTimeoutMs = TIMEOUT_MS
 
     override fun close() {
         connection.forget(this)

@@ -4,20 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- remote body -->
+    <!-- The arrow ring of the remote, with its OK button as the one light in the dark. -->
     <path
-        android:fillColor="#E9EDF2"
-        android:pathData="M48,24h12a8,8 0,0 1,8 8v44a8,8 0,0 1,-8 8h-12a8,8 0,0 1,-8 -8v-44a8,8 0,0 1,8 -8z" />
-    <!-- d-pad ring -->
+        android:fillColor="#3A332B"
+        android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
     <path
-        android:strokeWidth="4"
-        android:strokeColor="#12161C"
-        android:pathData="M54,44m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
-    <!-- buttons -->
+        android:strokeWidth="3.4"
+        android:strokeColor="#F4EDE4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M49.5,35.5L54,31L58.5,35.5M49.5,72.5L54,77L58.5,72.5M35.5,49.5L31,54L35.5,58.5M72.5,49.5L77,54L72.5,58.5" />
     <path
-        android:fillColor="#12161C"
-        android:pathData="M48,62m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0M60,62m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+        android:fillColor="#171310"
+        android:pathData="M54,54m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" />
     <path
-        android:fillColor="#F2B33D"
-        android:pathData="M47,70h14a2.5,2.5 0,0 1,0 5h-14a2.5,2.5 0,0 1,0 -5z" />
+        android:fillColor="#FFB65C"
+        android:pathData="M54,54m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
 </vector>

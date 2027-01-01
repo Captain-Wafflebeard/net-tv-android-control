@@ -26,6 +26,8 @@ class HomeNetwork(context: Context) {
                 capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
     }
 
+    fun hasWifi(): Boolean = wifi() != null
+
     /**
      * Sockets that always go over Wi-Fi. Without this, Android sends them over mobile data
      * whenever the Wi-Fi has no internet, and the box can't be reached.
