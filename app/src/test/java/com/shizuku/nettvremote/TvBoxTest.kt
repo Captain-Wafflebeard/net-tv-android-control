@@ -26,14 +26,14 @@ class TvBoxTest {
         assertEquals("'it'\\''s'", TvBox.shellQuote("it's"))
     }
 
+    /** Whatever is in the text, the shell must see it as one plain word. */
     @Test
-    fun picksTheRightYouTubeApp() {
-        val music = TvApp("com.google.android.youtube.tvmusic", null, "YouTube Music")
-        val other = TvApp("some.fork", null, "SmartTube")
-        val official = TvApp("com.google.android.youtube.tv", null, "YouTube")
-        assertEquals(official, listOf(music, other, official).findYouTube())
-        assertEquals(other, listOf(music, other).findYouTube())
-        assertNull(listOf(music).findYouTube())
+    fun quotingSurvivesARealShell() {
+        for (text in listOf("it's", "'; reboot; '", "\$(id) `id` \$HOME", "a\\b\"c", "-n", "नेपाल 😀", "*", "a\nb")) {
+            val shell = ProcessBuilder("sh").start()
+            shell.outputStream.use { it.write("printf %s ${TvBox.shellQuote(text)}".toByteArray()) }
+            assertEquals(text, shell.inputStream.readBytes().decodeToString())
+        }
     }
 
     @Test

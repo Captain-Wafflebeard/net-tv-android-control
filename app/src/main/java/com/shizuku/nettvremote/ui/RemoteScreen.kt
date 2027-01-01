@@ -97,7 +97,7 @@ import com.shizuku.nettvremote.RemoteViewModel
 import com.shizuku.nettvremote.Status
 import com.shizuku.nettvremote.TvApp
 import com.shizuku.nettvremote.TvKey
-import com.shizuku.nettvremote.findNettv
+
 
 /** The YouTube app for TV boxes that the NETTV guide recommends. */
 private const val SMARTTUBE_PAGE = "https://github.com/yuliskov/SmartTubeNext/releases"
@@ -269,12 +269,6 @@ private fun RemoteTab(model: RemoteViewModel, padding: PaddingValues) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppShortcut("YouTube", Icons.Rounded.PlayArrow, YouTubeRed, Modifier.weight(1f), model::openYouTube)
-                model.apps?.findNettv()?.let { app ->
-                    AppShortcut(
-                        "NETTV", Icons.Rounded.LiveTv, MaterialTheme.colorScheme.surfaceContainerHigh,
-                        Modifier.weight(1f),
-                    ) { model.launch(app) }
-                }
             }
         }
     }
