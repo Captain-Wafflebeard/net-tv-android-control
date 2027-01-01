@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The permanent signing key. GitHub Actions provides it from the repository's secrets; see the
+// README. Without it the APK is signed with this computer's debug key, which installs fine but
+// can't update an app that was signed with another key.
+val permanentKey = providers.environmentVariable("NETTV_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.shizuku.nettvremote"
     compileSdk = 35
@@ -12,10 +17,22 @@ android {
         applicationId = "com.shizuku.nettvremote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Goes up with every build on GitHub, so that Android accepts a newer one as an update.
+        versionCode = providers.environmentVariable("NETTV_VERSION_CODE").orNull?.toIntOrNull() ?: 2
+        versionName = "2.0"
         // Fixed address of the box, set in gradle.properties. Empty = ask on first start.
         buildConfigField("String", "BOX_IP", "\"${providers.gradleProperty("nettv.boxIp").getOrElse("").trim()}\"")
+    }
+
+    signingConfigs {
+        if (permanentKey != null) {
+            create("permanent") {
+                storeFile = file(permanentKey)
+                storePassword = providers.environmentVariable("NETTV_KEYSTORE_PASSWORD").orNull
+                keyAlias = "nettv"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -23,8 +40,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Signed with the debug key so the release APK can be sideloaded directly.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (permanentKey != null) "permanent" else "debug")
         }
     }
 

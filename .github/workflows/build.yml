@@ -24,11 +24,36 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
+      # The key only ever exists as a secret and, during this job, outside the checkout.
+      - name: Get the signing key
+        env:
+          KEY: ${{ secrets.SIGNING_KEY_BASE64 }}
+          PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEY" ] && [ -n "$PASSWORD" ]; then
+            printf '%s' "$KEY" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/nettv.keystore"
+            echo "NETTV_KEYSTORE=$RUNNER_TEMP/nettv.keystore" >> "$GITHUB_ENV"
+            echo "Signed with your **permanent key**. This APK updates earlier ones signed with it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Temporary signing key::The secrets SIGNING_KEY_BASE64 and SIGNING_KEY_PASSWORD are not set, so this APK is signed with a key that changes with every build. To install it over another build, uninstall the old app first. The README explains how to add a permanent key."
+            echo "Signed with a **temporary key**: uninstall the old app before installing this one. See *Updates* in the README." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build APK
+        env:
+          NETTV_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          NETTV_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew :app:assembleRelease
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nettv.keystore"
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk NettvRemote.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NettvRemote-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: NettvRemote.apk
