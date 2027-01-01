@@ -212,11 +212,11 @@ fun AddressEditor(model: RemoteViewModel, start: String, action: String) {
         focus.clearFocus()
         model.changeAddress(address)
     }
+    Text("IP address", style = MaterialTheme.typography.bodyLarge)
     OutlinedTextField(
         value = typed,
         onValueChange = { typed = it },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("IP address") },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "IP address of the TV box" },
         placeholder = { Text("192.168.1.135") },
         supportingText = if (address.isNotEmpty() && !valid) {
             { Text("Four numbers with dots, like 192.168.1.135") }

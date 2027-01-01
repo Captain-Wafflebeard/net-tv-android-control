@@ -263,7 +263,7 @@ private fun ProblemCard(model: RemoteViewModel, status: Status, onOpenSettings: 
             "It's on, but USB debugging is off. On the TV, open Settings → Developer options and turn it on."
         Problem.NotAnswering -> "The TV box is stuck" to
             "It can be reached, but its adb service doesn't answer. Unplug the box, wait ten seconds and " +
-            "plug it back in. The app connects again by itself."
+            "plug it back in. The app then connects by itself."
         Problem.NotAllowed -> "The TV hasn't allowed this phone" to
             "Try again, then choose OK on the TV with the box's own remote."
         Problem.Other -> "The connection failed" to "Try again. If it keeps failing, restart the TV box."
